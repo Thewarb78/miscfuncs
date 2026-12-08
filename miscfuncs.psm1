@@ -1,3 +1,7 @@
+
+sudo lvextend -r -L +20G /dev/rootvg/lv_var
+df -h /var
+
 ﻿function Add-SPListItem {
     param(
         [string]$ListUrl,
