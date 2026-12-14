@@ -18,4 +18,19 @@ echo "  hadoop-aws: ${ha}  bundled hadoop: ${hc}"
 if [ "$ha" != "$hc" ]; then
   echo "hadoop-aws does not match bundled Hadoop"
   exit 1
+
+
 fi
+
+echo "=== Extra jars ==="
+JARS=/opt/spark/jars
+for pattern in "aws-java-sdk-bundle*" "bundle-*" "hadoop-aws*" "spark-avro*" "py4j*"; do
+  found=$(ls ${JARS}/${pattern}.jar 2>/dev/null || true)
+  if [ -z "$found" ]; then
+    echo "  ${pattern}: not found"
+  else
+    for f in $found; do
+      echo "  $(basename "$f")  ($(du -h "$f" | cut -f1))"
+    done
+  fi
+done
