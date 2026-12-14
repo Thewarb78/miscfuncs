@@ -1,22 +1,21 @@
-$webAppUrl = "http://yoursharepointsite"
-$assembly = "Microsoft.SharePoint.WorkflowActions, Version=16.0.0.0, Culture=neutral, PublicKeyToken=null"
-$namespace = "Microsoft.SharePoint.WorkflowActions.WithKey"
-$typeName = "*"
-$authorized = "True"
-$webApp = Get-SPWebApplication $webAppUrl
+echo "=== Extra jars ==="
+JARS=/opt/spark/jars
+for pattern in "aws-java-sdk-bundle-*.jar" "hadoop-aws-*.jar" "spark-avro_*.jar" "hadoop-client-api-*.jar"; do
+  matches=$(ls ${JARS}/${pattern} 2>/dev/null)
+  if [ -z "$matches" ]; then
+    echo "MISSING: ${pattern}"
+    exit 1
+  fi
+  for f in $matches; do
+    echo "  $(basename "$f")  ($(du -h "$f" | cut -f1))"
+  done
+done
 
-$xmlElement = "<authorizedType Assembly=`"$assembly`" Namespace=`"$namespace`" TypeName=`"$typeName`" Authorized=`"$authorized`" />"
-
-$modification = New-Object Microsoft.SharePoint.Administration.SPWebConfigModification
-$modification.Path = "configuration/System.Workflow.ComponentModel.WorkflowCompiler/authorizedTypes/targetFx[@version='v4.0']"
-$modification.Name = "authorizedType[@Assembly='$assembly'][@Namespace='$namespace']"
-$modification.Owner = "CustomScript"
-$modification.Sequence = 0
-$modification.Type = [Microsoft.SharePoint.Administration.SPWebConfigModificationType]::EnsureChildNode
-$modification.Value = $xmlElement
-
-$webApp.WebConfigModifications.Add($modification)
-$webApp.Update()
-$webApp.Farm.Services | ? { $_.GetType().Name -eq "SPWebService" } | % { $_.ApplyWebConfigModifications() }
-
-Write-Host "Modification applied successfully to the web.config of the web application: $webAppUrl"
+echo "=== Hadoop version match ==="
+ha=$(ls ${JARS}/hadoop-aws-*.jar | sed -E 's/.*hadoop-aws-(.*)\.jar/\1/')
+hc=$(ls ${JARS}/hadoop-client-api-*.jar | sed -E 's/.*hadoop-client-api-(.*)\.jar/\1/')
+echo "  hadoop-aws: ${ha}  bundled hadoop: ${hc}"
+if [ "$ha" != "$hc" ]; then
+  echo "hadoop-aws does not match bundled Hadoop"
+  exit 1
+fi
